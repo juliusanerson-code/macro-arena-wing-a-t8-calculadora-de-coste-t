@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- SEO META -->
+  <meta name="description"
+        content="Calculadora gratuita de Coste Total de Propiedad (TCO): Kubernetes vs Serverless. Compara EKS/GKE/AKS contra Lambda/Cloud Run/Functions con gráficos, análisis de sensibilidad y enlace compartible." />
+  <meta name="keywords"
+        content="kubernetes tco calculator, serverless vs kubernetes cost, eks vs lambda pricing, cloud run vs gke cost, hidden costs kubernetes, serverless cold start cost impact" />
+  <title>TCO Calculator: Kubernetes vs Serverless | Macro-Arena</title>
+
+  <!-- Fonts (no tracking cookies, only optional consent) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+  <!-- Tailwind (via CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js (para los gráficos) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- JSON‑LD Schema.org -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TCO Calculator: Kubernetes vs Serverless",
+    "description": "Free interactive calculator to compare total cost of ownership for Kubernetes and Serverless architectures.",
+    "url": "https://<YOUR_DOMAIN>/k8s-serverless-tco/",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock",
+      "url": "https://<YOUR_DOMAIN>/k8s-serverless-tco/"
+    },
+    "author": {
+      "@type": "Organization",
+      "name": "Macro-Arena"
+    },
+    "interactionStatistic": [
+      {
+        "@type": "InteractionCounter",
+        "interactionType": "https://schema.org/VisitAction",
+        "userInteractionCount": "1"
+      }
+    ],
+    "potentialAction": {
+      "@type": "ViewAction",
+      "target": "https://<YOUR_DOMAIN>/k8s-serverless-tco/",
+      "name": "Ver calculator"
+    }
+  }
+  </script>
+
+  <!-- Core Web Vitals optimisation (inline minimal CSS) -->
+  <style>
+    body {font-family: 'Inter', sans-serif; margin:0; background:#f9fafb;}
+    .glass {background:rgba(255,255,255,.7); backdrop-filter:blur(8px); border-radius:.5rem; padding:1.5rem;}
+    .chart-container {position:relative;height:320px;width:100%;}
+    .sr-only-focusable:focus {position:static;width:auto;height:auto;}
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 antialiased">
+
+  <!-- ==== HEADER ==== -->
+  <header class="bg-white glass p-6 shadow-md">
+    <h1 class="text-3xl font-semibold text-gray-800">TCO Calculator: Kubernetes vs Serverless</h1>
+    <p class="text-sm text-gray-600">Estimaciones basadas en precios públicos AWS/GCP/Azure 2024, no constituyen asesoría financiera.</p>
+  </header>
+
+  <!-- ==== MAIN CONTENT ==== -->
+  <main class="container mx-auto p-6">
+
+    <!-- ==== INPUT PANEL ==== -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white glass p-5 rounded-lg shadow-md">
+        <h2 class="text-xl font-medium mb-4">Parámetros de Carga</h2>
+        <form id="tco-form">
+
+          <!-- Kubernetes – Control Plane -->
+          <div class="mb-4">
+            <label class="block font-medium">Coste Control Plane (USD/mes)</label>
+            <input type="number" id="k8s-control-plane" class="w-full p-2 border rounded" min="0" step="any" value="0">
+          </div>
+
+          <!-- Kubernetes – Nodes -->
+          <div class="mb-4">
+            <label class="block font-medium">Número de Nodes</label>
+            <input type="number" id="k8s-nodes" class="w-full p-2 border rounded" min="1" step="any" value="3">
+          </div>
+          <div class="mb-4">
+            <label class="block font-medium">CPU (vCPU) por Node</label>
+            <input type="number" id="k8s-cpu" class="w-full p-2 border rounded" min="0" step="any" value="2">
+          </div>
+          <div class="mb-4">
+            <label class="block font-medium">Memoria (GiB) por Node</label>
+            <input type="number" id="k8s-ram" class="w-full p-2 border rounded" min="0" step="any" value="8">
+          </div>
+          <div class="mb-4">
+            <label class="block font-medium">Precio Nodo (USD/mes)</label>
+            <input type="number" id="k8s-node-price" class="w-full p-2 border rounded" min="0" step="any" value="0.10">
+          </div>
+
+          <!-- Kubernetes – Storage -->
+          <div class="mb-4">
+            <label class="block font-medium">Almacenamiento (GB/mes)</label>
+            <input type="number" id="k8s-storage-gb" class="w-full p-2 border rounded" min="0" step="any" value="100">
+          </div>
+          <div class="mb-4">
+            <label class="block font-medium">Precio Storage (USD/GB/mes)</label>
+            <input type="number" id="k8s-storage-price" class="w-full p-2 border rounded" min="0" step="any" value="0.02">
+          </div>
+
+          <!-- Kubernetes – Load Balancer -->
+          <div class="mb-4">
+            <label class="block font-medium">Load Balancer (USD/mes)</label>
+            <input type="number" id="k8s-lb-price" class="w-full p-2 border rounded" min="0" step="any" value="30">
+          </div>
+
+          <!-- Kubernetes – Data Transfer -->
+          <div class="mb-4">
+            <label class="block font-medium">Data Transfer (GB/mes)</label>
+            <input type="number" id="k8s-data-transfer-gb" class="w-full p-2 border rounded" min="0" step="any" value="10">
+          </div>
+          <div class="mb-4">
+            <label class="block font-medium">Precio Transfer (USD/GB)</label>
+            <input type="number" id="k8s-data-price" class="w-full p-2 border rounded" min="0" step="any" value="0.09">
+          </div>
+
+          <!-- Kubernetes – SRE/DevOps headcount -->
+          <div class="mb-4">
+            <label class="block font-medium">Equivalencia SRE/DevOps (USD/mes)</label>
+            <input type="number" id="k8s-sre-usd" class="w-full p-2 border rounded" min="0" step="any" value="8000">
+          </div>
+
+          <!-- Serverless – FaaS Invocation -->
+          <div class="mb-4">
+            <label class="block font-medium">Número de Invocaciones/mes</label>
+            <input type="number" id="serverless-invocations" class="w-full p-2 border rounded" min="0" step="any" value="100000">
+          </div>
+
+          <!-- Serverless – Duration -->
+          <div class="mb-4">
+            <label class="block font-medium">Duración total (horas/mes)</label>
+            <input type="number" id="serverless-duration-hours" class="w-full p-2 border rounded" min="0" step="any" value="720">
+          </div>
+
+          <!-- Serverless – Memory -->
+          <div class="mb-4">
+            <label class="block font-medium">Memoria (GB) por instancia</label>
+            <input type="number" id="serverless-memory-gb" class="w-full p-2 border rounded" min="0.1" step="any" value="0.5">
+          </div>
+
+          <!-- Serverless – Provisioned Concurrency -->
+          <div class="mb-4">
+            <label class="block font-medium">Provisioned Concurrency</label>
+            <input type="number" id="serverless-provisioned-concurrency" class="w-full p-2 border rounded" min="0" step="any" value="0">
+          </div>
+
+          <!-- Serverless – API Gateway -->
+          <div class="mb-4">
+            <label class="block font-medium">Coste API Gateway (USD/mes)</label>
+            <input type="number" id="serverless-apigw-price" class="w-full p-2 border rounded" min="0" step="any" value="15">
+          </div>
+
+          <!-- Serverless – Event Source -->
+          <div class="mb-4">
+            <label class="block font-medium">Coste por Evento (USD)</label>
+            <input type="number" id="serverless-event-price" class="w-full p-2 border rounded" min="0" step="any" value="0.000001">
+          </div>
+
+          <!-- Perfil de carga (solo para referencia visual) -->
+          <div class="mb-4">
+            <label class="block font-medium">Perfil de carga</label>
+            <select id="load-profile" class="w-full p-2 border rounded">
+              <option value="constant_api">API constante</option>
+              <option value="batch_sporadic">Batch esporádico</option>
+              <option value="event_driven">Event‑driven</option>
+            </select>
+          </div>
+
+          <button type="button" id="calc-btn"
+                  class="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 transition">
+            Calcular TCO
+          </button>
+        </form>
+      </div>
+
+      <!-- ==== RESULT PANEL ==== -->
+      <div class="bg-white glass p-5 rounded-lg shadow-md">
+        <h2 class="text-xl font-medium mb-4">Resultado</h2>
+        <div id="result-summary" class="space-y-3">
+          <p class="text-sm text-gray-600">Cargando…</p>
+        </div>
+        <div class="mt-4">
+          <h3 class="text-lg font-semibold">Kubernetes TCO (USD/mes)</h3>
+          <p id="k8s-total" class="text-xl font-bold text-blue-600">–</p>
+
+          <h3 class="text-lg font-semibold">Serverless TCO (USD/mes)</h3>
+          <p id="serverless-total" class="text-xl font-bold text-green-600">–</p>
+
+          <div class="mt-4 flex justify-between">
+            <div class="text-sm text-gray-600">Economía neta:</div>
+            <p id="savings" class="text-xl font-bold text-indigo-600">–</p>
+          </div>
+
+          <div class="mt-4">
+            <h3 class="text-lg font-semibold">Gráfica de Coste</h3>
+            <div class="chart-container">
+              <canvas id="tco-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==== FOOTER ==== -->
+    <footer class="bg-white glass p-6 mt-12 rounded-lg shadow-md text-center text-sm text-gray-600">
+      <p>© 2025 Macro-Arena – <a href="https://www.polygon.technology" target="_blank" rel="noopener noreferrer">Polygon</a> (donaciones/patrocinio: <code>0x80bd7c5b58344d869c01d9d9c0ad62e632dce839</code>)</p>
+      <p class="mt-2 text-xs text-gray-500">Estimaciones basadas en precios públicos AWS/GCP/Azure 2024, no constituyen asesoría financiera.</p>
+    </footer>
+
+  </main>
+
+  <!-- ==== SCRIPT LOGIC (client‑side) ==== -->
+  <script src="script.js"></script>
+
+<!-- MACRO-ARENA POLYGON DIRECT CHECKOUT (ZERO-TRUST READ-ONLY ADDRESS) -->
+<section id="macro-arena-polygon-checkout" style="max-width:780px;margin:40px auto 48px;padding:24px;border-radius:16px;background:linear-gradient(135deg,#0b1220,#111b2e);border:1px solid #06b6d455;color:#f1f5f9;font-family:Inter,system-ui,-apple-system,sans-serif;box-shadow:0 18px 45px rgba(0,0,0,0.45);">
+  <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;">
+    <div style="flex:1 1 360px;">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:#06b6d422;border:1px solid #06b6d466;color:#06b6d4;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:10px;">
+        Polygon PoS • Direct Checkout (USDC / USDT / POL)
+      </div>
+      <h2 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#ffffff;">Desbloquea Versión Pro / Apoya Calculadora de Coste Total de Propiedad (TCO) Kubernetes vs Serverless</h2>
+      <p style="margin:0 0 14px;font-size:13px;line-height:1.5;color:#cbd5e1;">
+        Pago directo 100% on-chain en red <strong>Polygon (Chain ID 137)</strong> sin intermediarios hacia la wallet oficial de <strong>Grupo A — Ingeniería Disruptiva</strong>.
+      </p>
+
+      <div style="background:#060b14;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px;">Dirección Pública Polygon (USDC / USDT / POL):</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <code id="ma-poly-wallet" style="font-size:12px;color:#e2e8f0;word-break:break-all;flex:1;">0x80bD7c5b58344d869c01D9d9c0AD62e632DCE839</code>
+          <button type="button" id="ma-copy-btn" onclick="maCopyWallet()" style="cursor:pointer;padding:6px 12px;border-radius:8px;border:1px solid #06b6d4;background:#06b6d422;color:#ffffff;font-size:12px;font-weight:600;">
+            Copiar
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
+        <select id="ma-token-select" style="padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;">
+          <option value="USDC">USDC (Polygon)</option>
+          <option value="USDT">USDT (Polygon)</option>
+          <option value="POL">POL (Nativo)</option>
+        </select>
+        <input id="ma-amount-input" type="number" min="1" step="0.5" value="10" style="width:110px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;font-size:13px;" />
+        <button type="button" id="ma-web3-pay" onclick="maPayWithWeb3()" style="cursor:pointer;padding:9px 16px;border-radius:8px;border:none;background:#06b6d4;color:#041019;font-size:13px;font-weight:800;">
+          Pagar con MetaMask / Web3
+        </button>
+      </div>
+      <div id="ma-pay-status" style="font-size:12px;color:#94a3b8;min-height:18px;"></div>
+    </div>
+
+    <div style="flex:0 0 auto;text-align:center;background:#ffffff;padding:12px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.3);">
+      <?xml version="1.0" standalone="yes"?><svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="123" height="123" viewBox="0 0 123 123" shape-rendering="crispEdges"><rect x="0" y="0" width="123" height="123" fill="#ffffff"/><path fill="#0f172a" d="M12 12h3v3H12V12M15 12h3v3H15V12M18 12h3v3H18V12M21 12h3v3H21V12M24 12h3v3H24V12M27 12h3v3H27V12M30 12h3v3H30V12M36 12h3v3H36V12M45 12h3v3H45V12M48 12h3v3H48V12M51 12h3v3H51V12M60 12h3v3H60V12M66 12h3v3H66V12M72 12h3v3H72V12M75 12h3v3H75V12M81 12h3v3H81V12M90 12h3v3H90V12M93 12h3v3H93V12M96 12h3v3H96V12M99 12h3v3H99V12M102 12h3v3H102V12M105 12h3v3H105V12M108 12h3v3H108V12M12 15h3v3H12V15M30 15h3v3H30V15M36 15h3v3H36V15M42 15h3v3H42V15M51 15h3v3H51V15M66 15h3v3H66V15M72 15h3v3H72V15M75 15h3v3H75V15M78 15h3v3H78V15M81 15h3v3H81V15M90 15h3v3H90V15M108 15h3v3H108V15M12 18h3v3H12V18M18 18h3v3H18V18M21 18h3v3H21V18M24 18h3v3H24V18M30 18h3v3H30V18M39 18h3v3H39V18M48 18h3v3H48V18M72 18h3v3H72V18M78 18h3v3H78V18M90 18h3v3H90V18M96 18h3v3H96V18M99 18h3v3H99V18M102 18h3v3H102V18M108 18h3v3H108V18M12 21h3v3H12V21M18 21h3v3H18V21M21 21h3v3H21V21M24 21h3v3H24V21M30 21h3v3H30V21M36 21h3v3H36V21M54 21h3v3H54V21M60 21h3v3H60V21M63 21h3v3H63V21M66 21h3v3H66V21M75 21h3v3H75V21M78 21h3v3H78V21M84 21h3v3H84V21M90 21h3v3H90V21M96 21h3v3H96V21M99 21h3v3H99V21M102 21h3v3H102V21M108 21h3v3H108V21M12 24h3v3H12V24M18 24h3v3H18V24M21 24h3v3H21V24M24 24h3v3H24V24M30 24h3v3H30V24M42 24h3v3H42V24M54 24h3v3H54V24M63 24h3v3H63V24M72 24h3v3H72V24M84 24h3v3H84V24M90 24h3v3H90V24M96 24h3v3H96V24M99 24h3v3H99V24M102 24h3v3H102V24M108 24h3v3H108V24M12 27h3v3H12V27M30 27h3v3H30V27M48 27h3v3H48V27M54 27h3v3H54V27M63 27h3v3H63V27M66 27h3v3H66V27M69 27h3v3H69V27M75 27h3v3H75V27M78 27h3v3H78V27M90 27h3v3H90V27M108 27h3v3H108V27M12 30h3v3H12V30M15 30h3v3H15V30M18 30h3v3H18V30M21 30h3v3H21V30M24 30h3v3H24V30M27 30h3v3H27V30M30 30h3v3H30V30M36 30h3v3H36V30M42 30h3v3H42V30M48 30h3v3H48V30M54 30h3v3H54V30M60 30h3v3H60V30M66 30h3v3H66V30M72 30h3v3H72V30M78 30h3v3H78V30M84 30h3v3H84V30M90 30h3v3H90V30M93 30h3v3H93V30M96 30h3v3H96V30M99 30h3v3H99V30M102 30h3v3H102V30M105 30h3v3H105V30M108 30h3v3H108V30M36 33h3v3H36V33M45 33h3v3H45V33M54 33h3v3H54V33M63 33h3v3H63V33M66 33h3v3H66V33M72 33h3v3H72V33M84 33h3v3H84V33M12 36h3v3H12V36M18 36h3v3H18V36M21 36h3v3H21V36M27 36h3v3H27V36M30 36h3v3H30V36M33 36h3v3H33V36M42 36h3v3H42V36M45 36h3v3H45V36M51 36h3v3H51V36M60 36h3v3H60V36M66 36h3v3H66V36M72 36h3v3H72V36M84 36h3v3H84V36M90 36h3v3H90V36M99 36h3v3H99V36M105 36h3v3H105V36M108 36h3v3H108V36M12 39h3v3H12V39M15 39h3v3H15V39M21 39h3v3H21V39M27 39h3v3H27V39M33 39h3v3H33V39M36 39h3v3H36V39M42 39h3v3H42V39M81 39h3v3H81V39M84 39h3v3H84V39M90 39h3v3H90V39M99 39h3v3H99V39M102 39h3v3H102V39M108 39h3v3H108V39M18 42h3v3H18V42M21 42h3v3H21V42M27 42h3v3H27V42M30 42h3v3H30V42M39 42h3v3H39V42M45 42h3v3H45V42M54 42h3v3H54V42M60 42h3v3H60V42M66 42h3v3H66V42M72 42h3v3H72V42M81 42h3v3H81V42M93 42h3v3H93V42M99 42h3v3H99V42M108 42h3v3H108V42M24 45h3v3H24V45M39 45h3v3H39V45M42 45h3v3H42V45M45 45h3v3H45V45M48 45h3v3H48V45M51 45h3v3H51V45M54 45h3v3H54V45M57 45h3v3H57V45M69 45h3v3H69V45M75 45h3v3H75V45M78 45h3v3H78V45M87 45h3v3H87V45M93 45h3v3H93V45M96 45h3v3H96V45M99 45h3v3H99V45M108 45h3v3H108V45M15 48h3v3H15V48M24 48h3v3H24V48M27 48h3v3H27V48M30 48h3v3H30V48M36 48h3v3H36V48M42 48h3v3H42V48M57 48h3v3H57V48M63 48h3v3H63V48M75 48h3v3H75V48M81 48h3v3H81V48M84 48h3v3H84V48M90 48h3v3H90V48M93 48h3v3H93V48M96 48h3v3H96V48M105 48h3v3H105V48M12 51h3v3H12V51M15 51h3v3H15V51M18 51h3v3H18V51M33 51h3v3H33V51M39 51h3v3H39V51M45 51h3v3H45V51M60 51h3v3H60V51M69 51h3v3H69V51M72 51h3v3H72V51M81 51h3v3H81V51M84 51h3v3H84V51M90 51h3v3H90V51M102 51h3v3H102V51M105 51h3v3H105V51M21 54h3v3H21V54M27 54h3v3H27V54M30 54h3v3H30V54M39 54h3v3H39V54M42 54h3v3H42V54M48 54h3v3H48V54M51 54h3v3H51V54M57 54h3v3H57V54M60 54h3v3H60V54M69 54h3v3H69V54M72 54h3v3H72V54M81 54h3v3H81V54M90 54h3v3H90V54M96 54h3v3H96V54M12 57h3v3H12V57M15 57h3v3H15V57M33 57h3v3H33V57M36 57h3v3H36V57M42 57h3v3H42V57M45 57h3v3H45V57M51 57h3v3H51V57M54 57h3v3H54V57M60 57h3v3H60V57M63 57h3v3H63V57M66 57h3v3H66V57M69 57h3v3H69V57M72 57h3v3H72V57M75 57h3v3H75V57M81 57h3v3H81V57M87 57h3v3H87V57M93 57h3v3H93V57M96 57h3v3H96V57M105 57h3v3H105V57M12 60h3v3H12V60M15 60h3v3H15V60M18 60h3v3H18V60M24 60h3v3H24V60M30 60h3v3H30V60M57 60h3v3H57V60M63 60h3v3H63V60M75 60h3v3H75V60M81 60h3v3H81V60M84 60h3v3H84V60M90 60h3v3H90V60M93 60h3v3H93V60M96 60h3v3H96V60M99 60h3v3H99V60M105 60h3v3H105V60M108 60h3v3H108V60M12 63h3v3H12V63M15 63h3v3H15V63M18 63h3v3H18V63M21 63h3v3H21V63M39 63h3v3H39V63M45 63h3v3H45V63M69 63h3v3H69V63M75 63h3v3H75V63M81 63h3v3H81V63M90 63h3v3H90V63M93 63h3v3H93V63M96 63h3v3H96V63M102 63h3v3H102V63M105 63h3v3H105V63M15 66h3v3H15V66M21 66h3v3H21V66M27 66h3v3H27V66M30 66h3v3H30V66M39 66h3v3H39V66M42 66h3v3H42V66M45 66h3v3H45V66M63 66h3v3H63V66M75 66h3v3H75V66M84 66h3v3H84V66M87 66h3v3H87V66M102 66h3v3H102V66M108 66h3v3H108V66M12 69h3v3H12V69M18 69h3v3H18V69M24 69h3v3H24V69M27 69h3v3H27V69M39 69h3v3H39V69M42 69h3v3H42V69M48 69h3v3H48V69M57 69h3v3H57V69M60 69h3v3H60V69M69 69h3v3H69V69M72 69h3v3H72V69M81 69h3v3H81V69M93 69h3v3H93V69M108 69h3v3H108V69M12 72h3v3H12V72M15 72h3v3H15V72M21 72h3v3H21V72M30 72h3v3H30V72M39 72h3v3H39V72M42 72h3v3H42V72M48 72h3v3H48V72M51 72h3v3H51V72M63 72h3v3H63V72M66 72h3v3H66V72M69 72h3v3H69V72M75 72h3v3H75V72M81 72h3v3H81V72M90 72h3v3H90V72M96 72h3v3H96V72M102 72h3v3H102V72M105 72h3v3H105V72M108 72h3v3H108V72M12 75h3v3H12V75M15 75h3v3H15V75M24 75h3v3H24V75M36 75h3v3H36V75M39 75h3v3H39V75M42 75h3v3H42V75M48 75h3v3H48V75M51 75h3v3H51V75M57 75h3v3H57V75M66 75h3v3H66V75M69 75h3v3H69V75M72 75h3v3H72V75M75 75h3v3H75V75M81 75h3v3H81V75M84 75h3v3H84V75M93 75h3v3H93V75M99 75h3v3H99V75M102 75h3v3H102V75M108 75h3v3H108V75M24 78h3v3H24V78M27 78h3v3H27V78M30 78h3v3H30V78M39 78h3v3H39V78M42 78h3v3H42V78M45 78h3v3H45V78M48 78h3v3H48V78M51 78h3v3H51V78M54 78h3v3H54V78M60 78h3v3H60V78M72 78h3v3H72V78M75 78h3v3H75V78M78 78h3v3H78V78M96 78h3v3H96V78M102 78h3v3H102V78M105 78h3v3H105V78M108 78h3v3H108V78M15 81h3v3H15V81M21 81h3v3H21V81M33 81h3v3H33V81M39 81h3v3H39V81M42 81h3v3H42V81M48 81h3v3H48V81M54 81h3v3H54V81M60 81h3v3H60V81M63 81h3v3H63V81M66 81h3v3H66V81M72 81h3v3H72V81M84 81h3v3H84V81M87 81h3v3H87V81M90 81h3v3H90V81M93 81h3v3H93V81M96 81h3v3H96V81M108 81h3v3H108V81M12 84h3v3H12V84M18 84h3v3H18V84M21 84h3v3H21V84M27 84h3v3H27V84M30 84h3v3H30V84M33 84h3v3H33V84M39 84h3v3H39V84M45 84h3v3H45V84M51 84h3v3H51V84M57 84h3v3H57V84M63 84h3v3H63V84M78 84h3v3H78V84M81 84h3v3H81V84M84 84h3v3H84V84M87 84h3v3H87V84M90 84h3v3H90V84M93 84h3v3H93V84M96 84h3v3H96V84M36 87h3v3H36V87M39 87h3v3H39V87M42 87h3v3H42V87M45 87h3v3H45V87M48 87h3v3H48V87M51 87h3v3H51V87M54 87h3v3H54V87M63 87h3v3H63V87M69 87h3v3H69V87M75 87h3v3H75V87M84 87h3v3H84V87M96 87h3v3H96V87M12 90h3v3H12V90M15 90h3v3H15V90M18 90h3v3H18V90M21 90h3v3H21V90M24 90h3v3H24V90M27 90h3v3H27V90M30 90h3v3H30V90M36 90h3v3H36V90M39 90h3v3H39V90M69 90h3v3H69V90M72 90h3v3H72V90M78 90h3v3H78V90M81 90h3v3H81V90M84 90h3v3H84V90M90 90h3v3H90V90M96 90h3v3H96V90M99 90h3v3H99V90M105 90h3v3H105V90M12 93h3v3H12V93M30 93h3v3H30V93M36 93h3v3H36V93M39 93h3v3H39V93M42 93h3v3H42V93M45 93h3v3H45V93M54 93h3v3H54V93M60 93h3v3H60V93M66 93h3v3H66V93M72 93h3v3H72V93M81 93h3v3H81V93M84 93h3v3H84V93M96 93h3v3H96V93M99 93h3v3H99V93M102 93h3v3H102V93M108 93h3v3H108V93M12 96h3v3H12V96M18 96h3v3H18V96M21 96h3v3H21V96M24 96h3v3H24V96M30 96h3v3H30V96M48 96h3v3H48V96M51 96h3v3H51V96M63 96h3v3H63V96M72 96h3v3H72V96M75 96h3v3H75V96M81 96h3v3H81V96M84 96h3v3H84V96M87 96h3v3H87V96M90 96h3v3H90V96M93 96h3v3H93V96M96 96h3v3H96V96M102 96h3v3H102V96M105 96h3v3H105V96M108 96h3v3H108V96M12 99h3v3H12V99M18 99h3v3H18V99M21 99h3v3H21V99M24 99h3v3H24V99M30 99h3v3H30V99M36 99h3v3H36V99M39 99h3v3H39V99M42 99h3v3H42V99M54 99h3v3H54V99M63 99h3v3H63V99M69 99h3v3H69V99M78 99h3v3H78V99M87 99h3v3H87V99M99 99h3v3H99V99M102 99h3v3H102V99M12 102h3v3H12V102M18 102h3v3H18V102M21 102h3v3H21V102M24 102h3v3H24V102M30 102h3v3H30V102M36 102h3v3H36V102M39 102h3v3H39V102M42 102h3v3H42V102M45 102h3v3H45V102M48 102h3v3H48V102M51 102h3v3H51V102M72 102h3v3H72V102M84 102h3v3H84V102M87 102h3v3H87V102M90 102h3v3H90V102M102 102h3v3H102V102M12 105h3v3H12V105M30 105h3v3H30V105M39 105h3v3H39V105M42 105h3v3H42V105M45 105h3v3H45V105M48 105h3v3H48V105M57 105h3v3H57V105M60 105h3v3H60V105M69 105h3v3H69V105M78 105h3v3H78V105M81 105h3v3H81V105M87 105h3v3H87V105M90 105h3v3H90V105M96 105h3v3H96V105M108 105h3v3H108V105M12 108h3v3H12V108M15 108h3v3H15V108M18 108h3v3H18V108M21 108h3v3H21V108M24 108h3v3H24V108M27 108h3v3H27V108M30 108h3v3H30V108M36 108h3v3H36V108M48 108h3v3H48V108M54 108h3v3H54V108M57 108h3v3H57V108M60 108h3v3H60V108M69 108h3v3H69V108M72 108h3v3H72V108M75 108h3v3H75V108M78 108h3v3H78V108M81 108h3v3H81V108M87 108h3v3H87V108M90 108h3v3H90V108M96 108h3v3H96V108M102 108h3v3H102V108"/></svg>
+      <div style="margin-top:6px;font-size:10px;font-weight:700;color:#0f172a;letter-spacing:0.04em;">ESCANEAR EN POLYGON</div>
+    </div>
+  </div>
+</section>
+<script>
+(function() {
+  const TARGET_WALLET = "0x80bD7c5b58344d869c01D9d9c0AD62e632DCE839";
+  const USDC_CONTRACT = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
+  const USDT_CONTRACT = "0xc2132D05D31c914a87C6611C10748AEb04B58e8F";
+
+  window.maCopyWallet = function() {
+    const btn = document.getElementById("ma-copy-btn");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(TARGET_WALLET).then(function() {
+        if (btn) { btn.textContent = "Copiado ✓"; setTimeout(function(){ btn.textContent = "Copiar"; }, 2000); }
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = TARGET_WALLET;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (btn) { btn.textContent = "Copiado ✓"; setTimeout(function(){ btn.textContent = "Copiar"; }, 2000); }
+    }
+  };
+
+  function encodeErc20Transfer(toAddr, unitsBigInt) {
+    const cleanTo = toAddr.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+    const amountHex = unitsBigInt.toString(16).padStart(64, "0");
+    return "0xa9059cbb" + cleanTo + amountHex;
+  }
+
+  window.maPayWithWeb3 = async function() {
+    const status = document.getElementById("ma-pay-status");
+    const token = document.getElementById("ma-token-select").value;
+    const amountNum = parseFloat(document.getElementById("ma-amount-input").value || "0");
+    if (!amountNum || amountNum <= 0) {
+      status.textContent = "Ingresa un monto válido mayor a 0.";
+      return;
+    }
+    if (typeof window.ethereum === "undefined") {
+      status.textContent = "No se detectó MetaMask/Trust Wallet. Copia la dirección o escanea el QR.";
+      return;
+    }
+    try {
+      status.textContent = "Conectando wallet Web3 en Polygon...";
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const from = accounts[0];
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x89" }]
+        });
+      } catch (switchErr) {
+        if (switchErr && switchErr.code === 4902) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: "0x89",
+              chainName: "Polygon Mainnet",
+              nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+              rpcUrls: ["https://polygon-bor-rpc.publicnode.com"],
+              blockExplorerUrls: ["https://polygonscan.com"]
+            }]
+          });
+        }
+      }
+
+      let txHash;
+      if (token === "POL") {
+        const wei = BigInt(Math.round(amountNum * 1e6)) * 1000000000000n;
+        txHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{ from: from, to: TARGET_WALLET, value: "0x" + wei.toString(16) }]
+        });
+      } else {
+        const contract = token === "USDC" ? USDC_CONTRACT : USDT_CONTRACT;
+        const units = BigInt(Math.round(amountNum * 1e6));
+        const data = encodeErc20Transfer(TARGET_WALLET, units);
+        txHash = await window.ethereum.request({
+          method: "eth_sendTransaction",
+          params: [{ from: from, to: contract, data: data }]
+        });
+      }
+      status.style.color = "#34d399";
+      status.textContent = "Transacción enviada en Polygon! Hash: " + txHash;
+    } catch (err) {
+      status.style.color = "#f87171";
+      status.textContent = "Operación cancelada o error Web3: " + (err && err.message ? err.message : String(err));
+    }
+  };
+})();
+</script>
+
+<!-- MACRO-ARENA VIRAL SHARE & CROSS-TRAFFIC LAB NETWORK -->
+<section id="macro-arena-viral-growth" style="max-width:780px;margin:24px auto 40px;padding:20px 24px;border-radius:16px;background:#09111f;border:1px solid #1e293b;color:#e2e8f0;font-family:Inter,system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;">
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#06b6d4;letter-spacing:0.06em;text-transform:uppercase;">¿Te ahorró tiempo esta herramienta?</div>
+      <div style="font-size:14px;color:#cbd5e1;">Compártela en 1 clic con tu equipo o comunidad:</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <a href="https://twitter.com/intent/tweet?text=Acabo+de+probar+esta+herramienta+gratuita+sin+registro%3A+Calculadora+de+Coste+Total+de+Propiedad+%28TCO%29+Kubernetes+vs+Serverless+-%3E+https%3A%2F%2Fmacro-arena-wing-a-t8-calculadora-de-coste-t.pages.dev%2F" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border-radius:8px;background:#0f172a;border:1px solid #334155;color:#f8fafc;text-decoration:none;font-size:12px;font-weight:700;">Compartir en X</a>
+      <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fmacro-arena-wing-a-t8-calculadora-de-coste-t.pages.dev%2F" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border-radius:8px;background:#0a66c2;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;">LinkedIn</a>
+      <a href="https://wa.me/?text=Acabo+de+probar+esta+herramienta+gratuita+sin+registro%3A+Calculadora+de+Coste+Total+de+Propiedad+%28TCO%29+Kubernetes+vs+Serverless+-%3E+https%3A%2F%2Fmacro-arena-wing-a-t8-calculadora-de-coste-t.pages.dev%2F" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border-radius:8px;background:#16a34a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;">WhatsApp</a>
+    </div>
+  </div>
+  <div style="border-top:1px solid #1e293b;padding-top:14px;">
+    <div style="font-size:12px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:10px;">
+      Otras herramientas gratuitas de este laboratorio (Macro-Arena Lab A (Ingeniería & Micro-SaaS))
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+      <a href="https://macro-arena-wing-a-t5-calculadora-de-roi-y-t.pages.dev/" target="_blank" rel="noopener" style="display:block;padding:10px 12px;border-radius:10px;background:#0f172a;border:1px solid #1e293b;color:#e2e8f0;text-decoration:none;font-size:13px;">
+                      <strong style="color:#06b6d4;">Calculadora de ROI y TCO para Herramientas de Automatización</strong>
+                      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">https://macro-arena-wing-a-t5-calculadora-de-roi-y-t.pages.dev/</div>
+                    </a><a href="https://d2b4864c.macro-arena-wing-a-t1-micro-saas-est-tico-01.pages.dev" target="_blank" rel="noopener" style="display:block;padding:10px 12px;border-radius:10px;background:#0f172a;border:1px solid #1e293b;color:#e2e8f0;text-decoration:none;font-size:13px;">
+                      <strong style="color:#06b6d4;">Micro-SaaS Estático #01: Suite de Auditoría &amp; Calculadora de Márgenes E-Commerce/Cloud</strong>
+                      <div style="font-size:11px;color:#94a3b8;margin-top:2px;">https://d2b4864c.macro-arena-wing-a-t1-micro-saas-est-tico-01.pages.dev</div>
+                    </a>
+    </div>
+  </div>
+</section>
+</body>
+</html>
